@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  LANDLORD
+  TENANT
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  TERMINATED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         UserRole
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  properties   Property[]   @relation("LandlordProperties")
+  leases       Contract[]   @relation("TenantContracts")
+}
+
+model Property {
+  id          String     @id @default(cuid())
+  landlordId  String
+  title       String
+  address     String
+  city        String
+  country     String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  landlord    User       @relation("LandlordProperties", fields: [landlordId], references: [id], onDelete: Cascade)
+  units       Unit[]
+}
+
+model Unit {
+  id          String     @id @default(cuid())
+  propertyId  String
+  unitNumber  String
+  bedrooms    Int
+  bathrooms   Int
+  monthlyRent Float
+  isOccupied  Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  property    Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  contracts   Contract[]
+
+  @@unique([propertyId, unitNumber])
+}
+
+model Contract {
+  id            String         @id @default(cuid())
+  unitId         String
+  tenantId       String
+  startDate      DateTime
+  endDate        DateTime
+  monthlyRent    Float
+  securityDeposit Float
+  status         ContractStatus @default(DRAFT)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  unit           Unit          @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  tenant         User          @relation("TenantContracts", fields: [tenantId], references: [id], onDelete: Cascade)
+}
